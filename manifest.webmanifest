@@ -1,0 +1,1 @@
+{"name":"Controle de Despesas","short_name":"Despesas","description":"Controle de despesas pessoal. Seus dados ficam salvos apenas no seu aparelho.","lang":"pt-BR","start_url":".","scope":".","display":"standalone","background_color":"#0b3d2e","theme_color":"#0b3d2e","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

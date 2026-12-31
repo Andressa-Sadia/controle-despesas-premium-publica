@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Controle de despesas pessoal, simples e premium. Seus dados ficam salvos apenas no seu navegador.">
+<title>Controle de Despesas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+<link rel="stylesheet" href="styles.css?v=4">
+<style>
+/* Crítico inline: protege a rosca mesmo se um styles.css antigo estiver em cache */
+html,body{overflow-x:hidden}
+img,svg{max-width:100%}
+.hero-main{display:flex;align-items:center;justify-content:center;gap:clamp(18px,5vw,44px);flex-wrap:wrap;max-width:100%}
+.donut-wrap{position:relative;width:132px;height:132px;max-width:132px;flex:none;margin:0 auto}
+.donut{display:block;width:132px;height:132px;max-width:132px;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:13}
+.donut-bg{stroke:rgba(255,255,255,.22)}
+.donut-fg{stroke:#ffd166;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7}
+.donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Despesas">
+<link rel="apple-touch-icon" href="icon.svg">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">💰</span><div><strong>Controle de Despesas</strong><small>Seu dinheiro, organizado</small></div></div>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro e escuro" title="Tema claro/escuro">🌙</button>
+    <button class="btn btn-secondary" id="newIncomeBtn" type="button">＋ Receita</button>
+    <button class="btn btn-primary" id="newExpenseBtn" type="button">＋ Lançar gasto</button>
+  </div>
+</header>
+
+<nav class="app-nav" aria-label="Navegação principal">
+  <div class="nav-brand"><span class="brand-icon" aria-hidden="true">💰</span><div><strong>Controle de Despesas</strong><small>Seu dinheiro, organizado</small></div></div>
+  <button type="button" data-nav="month" class="active"><span class="nav-ico">📅</span><span>Mês</span></button>
+  <button type="button" data-nav="dashboard"><span class="nav-ico">📊</span><span>Dashboard</span></button>
+  <button type="button" data-nav="receitas"><span class="nav-ico">💰</span><span>Receitas</span></button>
+  <button type="button" data-nav="lancar" class="nav-launch"><span class="nav-ico">＋</span><span>Lançar gasto</span></button>
+</nav>
+<main class="container">
+  <div id="monthView">
+  <section class="hero" aria-label="Resumo do mês">
+    <div class="month-nav">
+      <button class="icon-btn ghost" id="prevMonthBtn" type="button" aria-label="Mês anterior">‹</button>
+      <div><small>Resumo de</small><h1 id="monthTitle">—</h1></div>
+      <button class="icon-btn ghost" id="nextMonthBtn" type="button" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="hero-main">
+      <div class="donut-wrap" aria-label="Percentual de despesas pagas">
+        <svg class="donut" width="132" height="132" viewBox="0 0 120 120" aria-hidden="true"><circle class="donut-bg" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="13"/><circle class="donut-fg" id="donutFg" cx="60" cy="60" r="52" fill="none" stroke="#ffd166" stroke-width="13" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+        <div class="donut-center"><strong id="donutPct">0%</strong><small>pago</small></div>
+      </div>
+      <div class="hero-total"><small>Despesas do mês</small><strong id="monthTotal">R$ 0,00</strong><span id="monthCount">Nenhum lançamento</span>
+      <div class="hero-saldo"><small>Saldo do mês (receitas − despesas)</small><strong id="monthBalance">R$ 0,00</strong></div></div>
+    </div>
+    <div class="paid-bar" aria-hidden="true"><span id="paidBarFill"></span></div>
+    <div class="hero-stats">
+      <div><small>✅ Pago</small><strong id="paidTotal">R$ 0,00</strong></div>
+      <div><small>⏳ A pagar</small><strong id="pendingTotal">R$ 0,00</strong></div>
+      <div><small>📅 Média por dia</small><strong id="dailyAverage">R$ 0,00</strong></div>
+      <div><small>💰 Receitas</small><strong id="incomeTotal">R$ 0,00</strong></div>
+      <div><small>⏳ A receber</small><strong id="receivableTotal">R$ 0,00</strong></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="card-head"><h2>Por categoria</h2><button class="link-btn" id="clearFilterBtn" type="button" hidden>Limpar filtro</button></div>
+      <div id="categoryChart" class="category-chart"></div>
+      <p class="hint">Toque numa categoria para filtrar a lista.</p>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2>Orçamento do mês</h2></div>
+      <div id="budgetList" class="budget-list"></div>
+      <form id="budgetForm" class="budget-form">
+        <label>Categoria
+          <select id="budgetCategory"></select>
+        </label>
+        <label>Limite (R$)
+          <input id="budgetAmount" inputmode="decimal" placeholder="Ex.: 800,00" autocomplete="off">
+        </label>
+        <button class="btn btn-secondary" type="submit">Definir</button>
+      </form>
+      <p class="hint">Deixe o limite vazio e toque em Definir para remover o orçamento da categoria.</p>
+    </article>
+  </section>
+
+  <section class="card list-card">
+    <div class="card-head list-head">
+      <h2>Lançamentos</h2>
+      <label class="search"><span aria-hidden="true">🔎</span><input id="searchInput" type="search" placeholder="Buscar gasto..." aria-label="Buscar gasto"></label>
+    </div>
+    <div id="expenseList"></div>
+    <div id="emptyState" class="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">🧾</div>
+      <h3>Nada por aqui ainda</h3>
+      <p>Lance seu primeiro gasto ou carregue dados de exemplo para conhecer o app.</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary" id="emptyNewBtn" type="button">Lançar gasto</button>
+        <button class="btn btn-secondary" id="sampleBtn" type="button">Carregar exemplo</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card tools-card">
+    <h2>Seus dados</h2>
+    <p>Os lançamentos ficam salvos <strong>somente neste navegador</strong> (localStorage). Nada é enviado para servidor nenhum.</p>
+    <div class="tools">
+      <button class="btn btn-secondary" id="exportCsvBtn" type="button">Exportar CSV</button>
+      <button class="btn btn-secondary" id="exportJsonBtn" type="button">Exportar backup JSON</button>
+      <label class="btn btn-secondary file-label">Importar backup JSON<input id="importJsonInput" type="file" accept="application/json,.json" hidden></label>
+      <button class="btn btn-secondary" id="sampleBtn2" type="button">Dados de exemplo</button>
+      <button class="btn btn-danger" id="clearAllBtn" type="button">Apagar tudo</button>
+    </div>
+  </section>
+
+
+  </div><!-- /monthView -->
+  <section id="dashboardView" hidden aria-label="Dashboard">
+    <article class="card dash-hero">
+      <div class="card-head"><h2>📊 Dashboard</h2>
+        <div class="period-toggle" role="group" aria-label="Período">
+          <button type="button" data-period="3">3 meses</button>
+          <button type="button" data-period="6" class="active">6 meses</button>
+          <button type="button" data-period="12">12 meses</button>
+        </div>
+      </div>
+      <div class="legend"><span><i class="sw income"></i>Receitas</span><span><i class="sw paid"></i>Despesas pagas</span><span><i class="sw pending"></i>A pagar</span></div>
+      <div id="dashChart" class="dash-chart"></div>
+      <p class="hint">Toque numa barra para abrir aquele mês.</p>
+      <div class="dash-stats" id="dashStats"></div>
+    </article>
+    <section class="grid">
+      <article class="card"><div class="card-head"><h2>Categorias no período</h2></div><div id="dashCategories"></div></article>
+      <article class="card"><div class="card-head"><h2>Formas de pagamento</h2></div><div id="dashPayments"></div></article>
+    </section>
+    <section class="grid">
+      <article class="card"><div class="card-head"><h2>Próximos meses</h2></div><div id="dashUpcoming"></div></article>
+      <article class="card"><div class="card-head"><h2>Próximos vencimentos</h2></div><div id="dashDue"></div></article>
+    </section>
+  </section>
+  <section id="receitasView" hidden aria-label="Receitas e contas a receber">
+    <article class="card dash-hero">
+      <div class="card-head"><h2>💰 Receitas / Contas a receber</h2><button class="btn btn-primary" id="recNewBtn" type="button">＋ Receita</button></div>
+      <div class="dash-stats">
+        <div class="dash-stat"><small>Receitas do mês</small><strong id="recTotal">R$ 0,00</strong></div>
+        <div class="dash-stat"><small>✅ Recebido</small><strong id="recReceived">R$ 0,00</strong></div>
+        <div class="dash-stat"><small>⏳ A receber</small><strong id="recPending">R$ 0,00</strong></div>
+      </div>
+      <p class="hint">Mostrando as receitas do mês selecionado e tudo que ainda está a receber.</p>
+      <div id="receitasList"></div>
+    </article>
+  </section>
+  <footer>Feito para abrir, lançar e seguir o dia. 💚</footer>
+</main>
+
+<button class="fab fab-income" id="fabIncomeBtn" type="button" aria-label="Lançar receita">💰</button>
+<button class="fab" id="fabBtn" type="button" aria-label="Lançar gasto">＋</button>
+
+<dialog id="expenseDialog" aria-labelledby="dialogTitle">
+  <form id="expenseForm" method="dialog">
+    <div class="dialog-head"><h2 id="dialogTitle">Lançar gasto</h2><button class="icon-btn" id="closeDialogBtn" type="button" aria-label="Fechar">✕</button></div>
+    <input type="hidden" id="expenseId">
+    <label>Tipo
+      <select id="entryType"><option value="expense">💸 Despesa</option><option value="income">💰 Receita / conta a receber</option></select>
+    </label>
+    <label>Valor (R$) *
+      <input id="expenseAmount" inputmode="decimal" placeholder="Ex.: 42,90" required autocomplete="off">
+    </label>
+    <label>Descrição *
+      <input id="expenseDescription" maxlength="120" placeholder="Ex.: Mercado, Uber, conta de luz..." required autocomplete="off">
+    </label>
+    <div class="form-grid">
+      <label>Categoria
+        <select id="expenseCategory"></select>
+      </label>
+      <label>Forma de pagamento
+        <select id="expensePayment"></select>
+      </label>
+    </div>
+    <label>Data *
+      <input id="expenseDate" type="date" required>
+    </label>
+    <div class="date-shortcuts">
+      <button type="button" data-date-offset="-1">Ontem</button>
+      <button type="button" data-date-offset="0">Hoje</button>
+      <button type="button" data-date-offset="1">Amanhã</button>
+    </div>
+    <label class="check-row"><input id="expensePaid" type="checkbox"> <span id="paidLabel">Já está pago</span></label>
+    <p class="hint" id="paidHint">Data futura entra automaticamente como “a pagar”.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-danger" id="deleteExpenseBtn" type="button" hidden>Apagar</button>
+      <span class="spacer"></span>
+      <button class="btn btn-secondary" id="cancelDialogBtn" type="button">Cancelar</button>
+      <button class="btn btn-primary" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=4"></script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
